@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NPV Sensitivity Analysis | UCSB Econ 134A</title>
+  <style>
+    :root {
+      /* UCSB Colors: Navy Blue #003660, Gold #FEBC11 */
+      --bg:#003660;--card:#fff;--muted:#6b7280;--accent:#003660;
+      --accent-soft:#e6f0f7;--positive:#16a34a;--negative:#dc2626;
+      --border:#e5e7eb;--warning:#FEBC11;--gold:#FEBC11;
+      --optimistic:#10b981;--pessimistic:#ef4444;--base:#3b82f6;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#003660,#001a33 70%);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+    .container{max-width:1200px;margin:0 auto;padding:48px 24px 64px}
+    header{color:#fff;margin-bottom:36px}
+    header h1{margin:0 0 8px;font-weight:600;color:var(--gold)}
+    header p{margin:0;color:#a8c8e0}
+    .nav{margin-bottom:24px}
+    .nav a{color:#a8c8e0;text-decoration:none;font-size:.9rem;display:inline-flex;align-items:center;gap:6px;transition:color .15s}
+    .nav a:hover{color:var(--gold)}
+    .layout{display:grid;grid-template-columns:1fr 1.5fr;gap:24px}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}}
+    .card{background:var(--card);border-radius:16px;padding:24px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+    .card h2{margin:0 0 4px;font-size:1.25rem;color:#1e293b}
+    .card h3{margin:20px 0 12px;font-size:1rem;color:#374151;border-bottom:1px solid var(--border);padding-bottom:8px}
+    .subtitle{color:var(--muted);font-size:.85rem;margin-bottom:16px}
+
+    .field{margin-bottom:16px}
+    .field label{font-size:.85rem;color:#374151;font-weight:500;display:block;margin-bottom:4px}
+    .field small{display:block;font-size:.75rem;color:var(--muted);margin-top:2px}
+    .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:500px){.field-row{grid-template-columns:1fr}}
+
+    input[type=number],input[type=text]{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);font-size:1rem;transition:all .2s}
+    input[type=number]:focus,input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,54,96,.15)}
+
+    .input-group{display:flex;align-items:stretch}
+    .input-group input{border-radius:8px 0 0 8px;border-right:none}
+    .input-group .suffix{background:#f1f5f9;border:1px solid var(--border);border-left:none;border-radius:0 8px 8px 0;padding:0 12px;display:flex;align-items:center;color:var(--muted);font-size:.9rem;font-weight:500}
+
+    .run{margin-top:20px;width:100%;padding:14px;border:none;border-radius:10px;background:var(--gold);color:#003660;cursor:pointer;font-size:1rem;font-weight:600;transition:all .15s}
+    .run:hover{background:#e5a80f;transform:translateY(-1px)}
+    .run:active{transform:translateY(0)}
+
+    .scenario-section{margin-top:24px;padding-top:20px;border-top:1px solid var(--border)}
+    .scenario-title{font-size:.85rem;font-weight:600;color:var(--muted);margin-bottom:16px;text-transform:uppercase;letter-spacing:.5px}
+
+    .scenario-box{border-radius:10px;padding:14px;margin-bottom:12px;border:1px solid var(--border)}
+    .scenario-box.optimistic{background:#ecfdf5;border-color:#86efac}
+    .scenario-box.pessimistic{background:#fef2f2;border-color:#fca5a5}
+    .scenario-box h4{margin:0 0 10px;font-size:.9rem;display:flex;align-items:center;gap:8px}
+    .scenario-box.optimistic h4{color:var(--optimistic)}
+    .scenario-box.pessimistic h4{color:var(--pessimistic)}
+    .scenario-fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    @media(max-width:600px){.scenario-fields{grid-template-columns:1fr}}
+    .scenario-field label{font-size:.75rem;color:var(--muted);display:block;margin-bottom:2px}
+    .scenario-field input{padding:8px 10px;font-size:.9rem}
+
+    /* Results */
+    .results-card{background:var(--card);border-radius:16px;padding:24px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+    .results-card h2{margin:0 0 16px;font-size:1.25rem;color:#1e293b}
+
+    .summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+    @media(max-width:700px){.summary-grid{grid-template-columns:1fr}}
+    .summary-box{border-radius:12px;padding:16px;text-align:center}
+    .summary-box.base{background:var(--accent-soft);border:2px solid var(--accent)}
+    .summary-box.optimistic{background:#ecfdf5;border:2px solid var(--optimistic)}
+    .summary-box.pessimistic{background:#fef2f2;border:2px solid var(--pessimistic)}
+    .summary-label{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+    .summary-value{font-size:1.5rem;font-weight:700}
+    .summary-box.base .summary-value{color:var(--accent)}
+    .summary-box.optimistic .summary-value{color:var(--optimistic)}
+    .summary-box.pessimistic .summary-value{color:var(--pessimistic)}
+    .summary-sub{font-size:.75rem;color:var(--muted);margin-top:4px}
+
+    .section-title{font-size:.85rem;font-weight:600;color:var(--muted);margin:24px 0 12px;text-transform:uppercase;letter-spacing:.5px}
+
+    table{width:100%;border-collapse:collapse;font-size:.9rem}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:right}
+    th{text-align:left;color:var(--muted);font-weight:500;font-size:.8rem;text-transform:uppercase;letter-spacing:.3px}
+    th:first-child{text-align:left}
+    td:first-child{text-align:left;font-weight:500;color:#374151}
+    tr:hover{background:#f8fafc}
+    .positive{color:var(--positive);font-weight:600}
+    .negative{color:var(--negative);font-weight:600}
+
+    .sensitivity-table{margin-top:16px}
+    .sensitivity-table th{background:#f8fafc}
+    .sensitivity-table td{font-family:ui-monospace,monospace;font-size:.85rem}
+    .sensitivity-table .highlight{background:#fff8e6;font-weight:700}
+
+    .cash-flow-table{margin-top:16px}
+    .cash-flow-table th{background:#f8fafc}
+
+    .empty-state{text-align:center;padding:48px 24px;color:var(--muted)}
+    .empty-state svg{margin-bottom:16px;opacity:.5}
+    .empty-state p{margin:0;font-size:.95rem}
+
+    .legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;font-size:.8rem}
+    .legend-item{display:flex;align-items:center;gap:6px}
+    .legend-dot{width:12px;height:12px;border-radius:50%}
+    .legend-dot.base{background:var(--accent)}
+    .legend-dot.optimistic{background:var(--optimistic)}
+    .legend-dot.pessimistic{background:var(--pessimistic)}
+
+    .tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:0;flex-wrap:wrap}
+    .tab{padding:10px 16px;border:none;background:none;cursor:pointer;font-size:.9rem;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+    .tab:hover{color:var(--accent)}
+    .tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+    .tab-content{display:none}
+    .tab-content.active{display:block}
+
+    /* Stacked summary tables (like lecture slide) */
+    .side-by-side{display:flex;flex-direction:column;gap:20px}
+    .summary-table-container{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .summary-table-header{padding:12px 16px;font-weight:700;font-size:1rem;text-align:center}
+    .summary-table-header.estimates{background:#9333ea;color:#fff}
+    .summary-table-header.npv{background:var(--optimistic);color:#fff}
+    .summary-table-container table{margin:0;font-size:.85rem}
+    .summary-table-container th{background:#f1f5f9;padding:10px 12px;font-size:.75rem}
+    .summary-table-container td{padding:10px 12px;text-align:center}
+    .summary-table-container tbody tr:nth-child(odd){background:#fafafa}
+    .summary-table-container tbody td:first-child{text-align:left;font-weight:500;background:#f8fafc}
+  </style>
+</head>
+<body>
+<div class="container">
+<nav class="nav">
+  <a href="index.html">&larr; IRR Calculator</a>
+  <a href="breakeven.html">Break-Even Analysis</a>
+  <a href="montecarlo.html">Monte Carlo Simulation &rarr;</a>
+</nav>
+
+<header>
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px">
+    <h1 style="margin:0">NPV Sensitivity Analysis</h1>
+    <span style="background:var(--gold);color:#003660;padding:4px 12px;border-radius:6px;font-size:.8rem;font-weight:600">ECON 134A</span>
+  </div>
+  <p>Model project scenarios and analyze how changes in key variables affect Net Present Value.</p>
+</header>
+
+<div class="layout">
+  <!-- Input Panel -->
+  <div class="card">
+    <h2>Project Parameters</h2>
+    <div class="subtitle">Define your base case assumptions for the investment.</div>
+
+    <h3>Investment Details</h3>
+    <div class="field">
+      <label>Initial Investment ($)</label>
+      <input type="number" id="initialInvestment" value="500000" step="10000">
+      <small>Upfront capital expenditure (entered as positive, treated as outflow)</small>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Project Duration</label>
+        <div class="input-group">
+          <input type="number" id="numYears" value="5" min="1" max="30">
+          <span class="suffix">years</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Discount Rate</label>
+        <div class="input-group">
+          <input type="number" id="discountRate" value="10" step="0.5">
+          <span class="suffix">%</span>
+        </div>
+      </div>
+    </div>
+
+    <h3>Annual Cash Flows (Base Case)</h3>
+    <div class="field">
+      <label>Expected Annual Revenue ($)</label>
+      <input type="number" id="revenue" value="200000" step="5000">
+    </div>
+
+    <div class="field">
+      <label>Variable Costs (% of Revenue)</label>
+      <div class="input-group">
+        <input type="number" id="variableCostPct" value="40" step="1" min="0" max="100">
+        <span class="suffix">%</span>
+      </div>
+      <small>Costs that scale with revenue (e.g., materials, commissions)</small>
+    </div>
+
+    <div class="field">
+      <label>Annual Fixed Costs ($)</label>
+      <input type="number" id="fixedCosts" value="50000" step="1000">
+      <small>Costs that don't change with revenue (e.g., rent, salaries)</small>
+    </div>
+
+    <!-- Scenario Adjustments -->
+    <div class="scenario-section">
+      <div class="scenario-title">Scenario Adjustments</div>
+      <p style="font-size:.85rem;color:var(--muted);margin:0 0 16px">Define how much each variable deviates from the base case.<br><em>pp = percentage points (e.g., 40% + 15pp = 55%)</em></p>
+
+      <div class="scenario-box optimistic">
+        <h4>
+          <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clip-rule="evenodd"/></svg>
+          Optimistic Scenario
+        </h4>
+        <div class="scenario-fields">
+          <div class="scenario-field">
+            <label>Revenue</label>
+            <div class="input-group">
+              <input type="number" id="optRevenue" value="20" step="5">
+              <span class="suffix">%</span>
+            </div>
+          </div>
+          <div class="scenario-field">
+            <label>Variable Costs</label>
+            <div class="input-group">
+              <input type="number" id="optVarCost" value="-10" step="5">
+              <span class="suffix">pp</span>
+            </div>
+          </div>
+          <div class="scenario-field">
+            <label>Fixed Costs</label>
+            <div class="input-group">
+              <input type="number" id="optFixedCost" value="0" step="5">
+              <span class="suffix">%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scenario-box pessimistic">
+        <h4>
+          <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M12 13a1 1 0 100 2h5a1 1 0 001-1V9a1 1 0 10-2 0v2.586l-4.293-4.293a1 1 0 00-1.414 0L8 9.586 3.707 5.293a1 1 0 00-1.414 1.414l5 5a1 1 0 001.414 0L11 9.414 14.586 13H12z" clip-rule="evenodd"/></svg>
+          Pessimistic Scenario
+        </h4>
+        <div class="scenario-fields">
+          <div class="scenario-field">
+            <label>Revenue</label>
+            <div class="input-group">
+              <input type="number" id="pesRevenue" value="-10" step="5">
+              <span class="suffix">%</span>
+            </div>
+          </div>
+          <div class="scenario-field">
+            <label>Variable Costs</label>
+            <div class="input-group">
+              <input type="number" id="pesVarCost" value="15" step="5">
+              <span class="suffix">pp</span>
+            </div>
+          </div>
+          <div class="scenario-field">
+            <label>Fixed Costs</label>
+            <div class="input-group">
+              <input type="number" id="pesFixedCost" value="0" step="5">
+              <span class="suffix">%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="run" onclick="runAnalysis()">Run Sensitivity Analysis</button>
+  </div>
+
+  <!-- Results Panel -->
+  <div class="results-card">
+    <h2>Analysis Results</h2>
+
+    <div id="resultsContent">
+      <div class="empty-state">
+        <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
+        </svg>
+        <p>Enter your project parameters and click<br><strong>"Run Sensitivity Analysis"</strong> to see results.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+function getInputs() {
+  return {
+    initialInvestment: parseFloat(document.getElementById('initialInvestment').value) || 0,
+    numYears: parseInt(document.getElementById('numYears').value) || 5,
+    discountRate: (parseFloat(document.getElementById('discountRate').value) || 10) / 100,
+    revenue: parseFloat(document.getElementById('revenue').value) || 0,
+    variableCostPct: (parseFloat(document.getElementById('variableCostPct').value) || 0) / 100,
+    fixedCosts: parseFloat(document.getElementById('fixedCosts').value) || 0,
+    // Scenario adjustments (as percentages)
+    optRevenue: (parseFloat(document.getElementById('optRevenue').value) || 0) / 100,
+    optVarCost: (parseFloat(document.getElementById('optVarCost').value) || 0) / 100,
+    optFixedCost: (parseFloat(document.getElementById('optFixedCost').value) || 0) / 100,
+    pesRevenue: (parseFloat(document.getElementById('pesRevenue').value) || 0) / 100,
+    pesVarCost: (parseFloat(document.getElementById('pesVarCost').value) || 0) / 100,
+    pesFixedCost: (parseFloat(document.getElementById('pesFixedCost').value) || 0) / 100,
+  };
+}
+
+function calculateCashFlows(revenue, variableCostPct, fixedCosts, numYears) {
+  const flows = [];
+  for (let t = 1; t <= numYears; t++) {
+    const variableCosts = revenue * variableCostPct;
+    const netCashFlow = revenue - variableCosts - fixedCosts;
+    flows.push(netCashFlow);
+  }
+  return flows;
+}
+
+function calculateNPV(initialInvestment, cashFlows, discountRate) {
+  let npv = -initialInvestment;
+  cashFlows.forEach((cf, t) => {
+    npv += cf / Math.pow(1 + discountRate, t + 1);
+  });
+  return npv;
+}
+
+function formatCurrency(val) {
+  const absVal = Math.abs(val);
+  const formatted = absVal.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  return (val < 0 ? '-$' : '$') + formatted;
+}
+
+function formatPercent(val) {
+  return (val * 100).toFixed(1) + '%';
+}
+
+function formatCompact(val) {
+  const absVal = Math.abs(val);
+  let formatted;
+  if (absVal >= 1000000) {
+    formatted = (absVal / 1000000).toFixed(2) + 'M';
+  } else if (absVal >= 1000) {
+    formatted = (absVal / 1000).toFixed(0) + 'K';
+  } else {
+    formatted = absVal.toFixed(0);
+  }
+  return (val < 0 ? '-' : '') + formatted;
+}
+
+function getNPVForSingleChange(variable, scenario, inputs, base) {
+  // Calculate NPV when only one variable changes (others stay at base)
+  let rev = inputs.revenue;
+  let varPct = inputs.variableCostPct;
+  let fixed = inputs.fixedCosts;
+
+  if (variable === 'revenue') {
+    rev = scenario === 'pessimistic'
+      ? inputs.revenue * (1 + inputs.pesRevenue)
+      : inputs.revenue * (1 + inputs.optRevenue);
+  } else if (variable === 'varCost') {
+    // Add percentage points (e.g., 40% + 15% = 55%, not 40% * 1.15)
+    varPct = scenario === 'pessimistic'
+      ? inputs.variableCostPct + inputs.pesVarCost
+      : inputs.variableCostPct + inputs.optVarCost;
+  } else if (variable === 'fixedCost') {
+    fixed = scenario === 'pessimistic'
+      ? inputs.fixedCosts * (1 + inputs.pesFixedCost)
+      : inputs.fixedCosts * (1 + inputs.optFixedCost);
+  }
+
+  const cfs = calculateCashFlows(rev, varPct, fixed, inputs.numYears);
+  return calculateNPV(inputs.initialInvestment, cfs, inputs.discountRate);
+}
+
+function runAnalysis() {
+  const inputs = getInputs();
+
+  // Calculate base case
+  const baseCashFlows = calculateCashFlows(inputs.revenue, inputs.variableCostPct, inputs.fixedCosts, inputs.numYears);
+  const baseNPV = calculateNPV(inputs.initialInvestment, baseCashFlows, inputs.discountRate);
+
+  // Calculate optimistic scenario
+  // Revenue and fixed costs use percentage change (e.g., +20% means multiply by 1.2)
+  // Variable cost uses percentage point change (e.g., -10% means 40% -> 30%)
+  const optRevenue = inputs.revenue * (1 + inputs.optRevenue);
+  const optVarCostPct = inputs.variableCostPct + inputs.optVarCost;
+  const optFixedCosts = inputs.fixedCosts * (1 + inputs.optFixedCost);
+  const optCashFlows = calculateCashFlows(optRevenue, optVarCostPct, optFixedCosts, inputs.numYears);
+  const optNPV = calculateNPV(inputs.initialInvestment, optCashFlows, inputs.discountRate);
+
+  // Calculate pessimistic scenario
+  const pesRevenue = inputs.revenue * (1 + inputs.pesRevenue);
+  const pesVarCostPct = inputs.variableCostPct + inputs.pesVarCost;
+  const pesFixedCosts = inputs.fixedCosts * (1 + inputs.pesFixedCost);
+  const pesCashFlows = calculateCashFlows(pesRevenue, pesVarCostPct, pesFixedCosts, inputs.numYears);
+  const pesNPV = calculateNPV(inputs.initialInvestment, pesCashFlows, inputs.discountRate);
+
+  // Generate sensitivity table data
+  const sensitivityData = generateSensitivityTable(inputs);
+
+  // Render results
+  renderResults({
+    inputs,
+    base: { cashFlows: baseCashFlows, npv: baseNPV, revenue: inputs.revenue, varCostPct: inputs.variableCostPct, fixedCosts: inputs.fixedCosts },
+    optimistic: { cashFlows: optCashFlows, npv: optNPV, revenue: optRevenue, varCostPct: optVarCostPct, fixedCosts: optFixedCosts },
+    pessimistic: { cashFlows: pesCashFlows, npv: pesNPV, revenue: pesRevenue, varCostPct: pesVarCostPct, fixedCosts: pesFixedCosts },
+    sensitivityData
+  });
+}
+
+function generateSensitivityTable(inputs) {
+  // Generate NPVs for different combinations of variable changes
+  const revenueChanges = [-30, -20, -10, 0, 10, 20, 30];
+  const varCostChanges = [-20, -10, 0, 10, 20];
+  const fixedCostChanges = [-20, -10, 0, 10, 20];
+
+  const tables = {
+    revenueVsVarCost: [],
+    revenueVsFixedCost: []
+  };
+
+  // Revenue vs Variable Cost table
+  // Variable cost changes are percentage points (e.g., +10% means 40% -> 50%)
+  for (const revChange of revenueChanges) {
+    const row = { label: (revChange >= 0 ? '+' : '') + revChange + '%', values: [] };
+    for (const varChange of varCostChanges) {
+      const rev = inputs.revenue * (1 + revChange / 100);
+      const varPct = inputs.variableCostPct + varChange / 100;
+      const cfs = calculateCashFlows(rev, varPct, inputs.fixedCosts, inputs.numYears);
+      const npv = calculateNPV(inputs.initialInvestment, cfs, inputs.discountRate);
+      row.values.push({ npv, isBase: revChange === 0 && varChange === 0 });
+    }
+    tables.revenueVsVarCost.push(row);
+  }
+  tables.revenueVsVarCost.headers = varCostChanges.map(v => (v >= 0 ? '+' : '') + v + 'pp');
+
+  // Revenue vs Fixed Cost table
+  for (const revChange of revenueChanges) {
+    const row = { label: (revChange >= 0 ? '+' : '') + revChange + '%', values: [] };
+    for (const fixChange of fixedCostChanges) {
+      const rev = inputs.revenue * (1 + revChange / 100);
+      const fixed = inputs.fixedCosts * (1 + fixChange / 100);
+      const cfs = calculateCashFlows(rev, inputs.variableCostPct, fixed, inputs.numYears);
+      const npv = calculateNPV(inputs.initialInvestment, cfs, inputs.discountRate);
+      row.values.push({ npv, isBase: revChange === 0 && fixChange === 0 });
+    }
+    tables.revenueVsFixedCost.push(row);
+  }
+  tables.revenueVsFixedCost.headers = fixedCostChanges.map(v => (v >= 0 ? '+' : '') + v + '%');
+
+  return tables;
+}
+
+function renderResults(data) {
+  const { inputs, base, optimistic, pessimistic, sensitivityData } = data;
+
+  const npvRange = optimistic.npv - pessimistic.npv;
+
+  let html = `
+    <!-- NPV Summary -->
+    <div class="summary-grid">
+      <div class="summary-box pessimistic">
+        <div class="summary-label">Pessimistic</div>
+        <div class="summary-value">${formatCurrency(pessimistic.npv)}</div>
+        <div class="summary-sub">Worst case scenario</div>
+      </div>
+      <div class="summary-box base">
+        <div class="summary-label">Base Case</div>
+        <div class="summary-value">${formatCurrency(base.npv)}</div>
+        <div class="summary-sub">Expected outcome</div>
+      </div>
+      <div class="summary-box optimistic">
+        <div class="summary-label">Optimistic</div>
+        <div class="summary-value">${formatCurrency(optimistic.npv)}</div>
+        <div class="summary-sub">Best case scenario</div>
+      </div>
+    </div>
+
+    <div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:24px;font-size:.9rem;color:#475569">
+      <strong>NPV Range:</strong> ${formatCurrency(npvRange)} spread between scenarios<br>
+      <strong>Decision:</strong> ${base.npv >= 0 ?
+        '<span style="color:var(--positive)">Base case NPV is positive — project adds value</span>' :
+        '<span style="color:var(--negative)">Base case NPV is negative — project destroys value</span>'}
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab(event, 'summary')">Summary View</button>
+      <button class="tab" onclick="switchTab(event, 'scenarios')">Scenario Details</button>
+      <button class="tab" onclick="switchTab(event, 'cashflows')">Cash Flows</button>
+      <button class="tab" onclick="switchTab(event, 'sensitivity')">Sensitivity Tables</button>
+    </div>
+
+    <!-- Summary View Tab (Side-by-Side like lecture slide) -->
+    <div id="summary" class="tab-content active">
+      <div class="side-by-side">
+        <div class="summary-table-container">
+          <div class="summary-table-header estimates">Summarize Estimates</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Estimate</th>
+                <th>Pessimistic</th>
+                <th>Expected</th>
+                <th>Optimistic</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Revenue</td>
+                <td>${formatCompact(pessimistic.revenue)}</td>
+                <td>${formatCompact(base.revenue)}</td>
+                <td>${formatCompact(optimistic.revenue)}</td>
+              </tr>
+              <tr>
+                <td>Variable Cost</td>
+                <td>${formatCompact(base.revenue * pessimistic.varCostPct)}</td>
+                <td>${formatCompact(base.revenue * base.varCostPct)}</td>
+                <td>${formatCompact(base.revenue * optimistic.varCostPct)}</td>
+              </tr>
+              <tr>
+                <td>Fixed Cost</td>
+                <td>${formatCompact(pessimistic.fixedCosts)}</td>
+                <td>${formatCompact(base.fixedCosts)}</td>
+                <td>${formatCompact(optimistic.fixedCosts)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="summary-table-container">
+          <div class="summary-table-header npv">Summarize NPV</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Estimate</th>
+                <th>Pessimistic</th>
+                <th>Expected</th>
+                <th>Optimistic</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Revenue</td>
+                <td class="${getNPVForSingleChange('revenue', 'pessimistic', inputs, base) >= 0 ? 'positive' : 'negative'}">${formatCompact(getNPVForSingleChange('revenue', 'pessimistic', inputs, base))}</td>
+                <td>${formatCompact(base.npv)}</td>
+                <td class="${getNPVForSingleChange('revenue', 'optimistic', inputs, base) >= 0 ? 'positive' : 'negative'}">${formatCompact(getNPVForSingleChange('revenue', 'optimistic', inputs, base))}</td>
+              </tr>
+              <tr>
+                <td>Variable Cost</td>
+                <td class="${getNPVForSingleChange('varCost', 'pessimistic', inputs, base) >= 0 ? 'positive' : 'negative'}">${formatCompact(getNPVForSingleChange('varCost', 'pessimistic', inputs, base))}</td>
+                <td>${formatCompact(base.npv)}</td>
+                <td class="${getNPVForSingleChange('varCost', 'optimistic', inputs, base) >= 0 ? 'positive' : 'negative'}">${formatCompact(getNPVForSingleChange('varCost', 'optimistic', inputs, base))}</td>
+              </tr>
+              <tr>
+                <td>Fixed Cost</td>
+                <td class="${getNPVForSingleChange('fixedCost', 'pessimistic', inputs, base) >= 0 ? 'positive' : 'negative'}">${formatCompact(getNPVForSingleChange('fixedCost', 'pessimistic', inputs, base))}</td>
+                <td>${formatCompact(base.npv)}</td>
+                <td class="${getNPVForSingleChange('fixedCost', 'optimistic', inputs, base) >= 0 ? 'positive' : 'negative'}">${formatCompact(getNPVForSingleChange('fixedCost', 'optimistic', inputs, base))}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;padding:14px;background:#f8fafc;border-radius:10px;font-size:.85rem;color:#475569">
+        <strong>How to read these tables:</strong><br>
+        <strong>Left table:</strong> Shows the actual dollar values for each estimate across scenarios.<br>
+        <strong>Right table:</strong> Shows the NPV impact when <em>only that variable</em> changes (holding others at base case).
+      </div>
+    </div>
+
+    <!-- Scenario Comparison Tab -->
+    <div id="scenarios" class="tab-content">
+      <div class="legend">
+        <div class="legend-item"><span class="legend-dot pessimistic"></span> Pessimistic</div>
+        <div class="legend-item"><span class="legend-dot base"></span> Base Case</div>
+        <div class="legend-item"><span class="legend-dot optimistic"></span> Optimistic</div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Parameter</th>
+            <th>Pessimistic</th>
+            <th>Base Case</th>
+            <th>Optimistic</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Annual Revenue</td>
+            <td>${formatCurrency(pessimistic.revenue)}</td>
+            <td>${formatCurrency(base.revenue)}</td>
+            <td>${formatCurrency(optimistic.revenue)}</td>
+          </tr>
+          <tr>
+            <td>Variable Cost %</td>
+            <td>${formatPercent(pessimistic.varCostPct)}</td>
+            <td>${formatPercent(base.varCostPct)}</td>
+            <td>${formatPercent(optimistic.varCostPct)}</td>
+          </tr>
+          <tr>
+            <td>Annual Variable Costs</td>
+            <td>${formatCurrency(pessimistic.revenue * pessimistic.varCostPct)}</td>
+            <td>${formatCurrency(base.revenue * base.varCostPct)}</td>
+            <td>${formatCurrency(optimistic.revenue * optimistic.varCostPct)}</td>
+          </tr>
+          <tr>
+            <td>Annual Fixed Costs</td>
+            <td>${formatCurrency(pessimistic.fixedCosts)}</td>
+            <td>${formatCurrency(base.fixedCosts)}</td>
+            <td>${formatCurrency(optimistic.fixedCosts)}</td>
+          </tr>
+          <tr>
+            <td>Annual Net Cash Flow</td>
+            <td class="${pessimistic.cashFlows[0] >= 0 ? 'positive' : 'negative'}">${formatCurrency(pessimistic.cashFlows[0])}</td>
+            <td class="${base.cashFlows[0] >= 0 ? 'positive' : 'negative'}">${formatCurrency(base.cashFlows[0])}</td>
+            <td class="${optimistic.cashFlows[0] >= 0 ? 'positive' : 'negative'}">${formatCurrency(optimistic.cashFlows[0])}</td>
+          </tr>
+          <tr style="background:#f8fafc;font-weight:600">
+            <td>NPV</td>
+            <td class="${pessimistic.npv >= 0 ? 'positive' : 'negative'}">${formatCurrency(pessimistic.npv)}</td>
+            <td class="${base.npv >= 0 ? 'positive' : 'negative'}">${formatCurrency(base.npv)}</td>
+            <td class="${optimistic.npv >= 0 ? 'positive' : 'negative'}">${formatCurrency(optimistic.npv)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Cash Flows Tab -->
+    <div id="cashflows" class="tab-content">
+      <table class="cash-flow-table">
+        <thead>
+          <tr>
+            <th>Year</th>
+            <th>Pessimistic</th>
+            <th>Base Case</th>
+            <th>Optimistic</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>0 (Initial)</td>
+            <td class="negative">${formatCurrency(-inputs.initialInvestment)}</td>
+            <td class="negative">${formatCurrency(-inputs.initialInvestment)}</td>
+            <td class="negative">${formatCurrency(-inputs.initialInvestment)}</td>
+          </tr>
+          ${base.cashFlows.map((cf, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td class="${pessimistic.cashFlows[i] >= 0 ? 'positive' : 'negative'}">${formatCurrency(pessimistic.cashFlows[i])}</td>
+              <td class="${cf >= 0 ? 'positive' : 'negative'}">${formatCurrency(cf)}</td>
+              <td class="${optimistic.cashFlows[i] >= 0 ? 'positive' : 'negative'}">${formatCurrency(optimistic.cashFlows[i])}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <div style="margin-top:16px;padding:12px;background:#f1f5f9;border-radius:8px;font-size:.85rem;color:#475569">
+        <strong>Discount Rate:</strong> ${formatPercent(inputs.discountRate)} &nbsp;|&nbsp;
+        <strong>Project Duration:</strong> ${inputs.numYears} years
+      </div>
+    </div>
+
+    <!-- Sensitivity Tables Tab -->
+    <div id="sensitivity" class="tab-content">
+      <div class="section-title">NPV by Revenue Change vs Variable Cost Change</div>
+      <table class="sensitivity-table">
+        <thead>
+          <tr>
+            <th>Revenue ↓ / Var Cost →</th>
+            ${sensitivityData.revenueVsVarCost.headers.map(h => `<th>${h}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${sensitivityData.revenueVsVarCost.map(row => `
+            <tr>
+              <td>${row.label}</td>
+              ${row.values.map(v => `
+                <td class="${v.isBase ? 'highlight' : ''} ${v.npv >= 0 ? 'positive' : 'negative'}">${formatCurrency(v.npv)}</td>
+              `).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <div class="section-title" style="margin-top:32px">NPV by Revenue Change vs Fixed Cost Change</div>
+      <table class="sensitivity-table">
+        <thead>
+          <tr>
+            <th>Revenue ↓ / Fixed Cost →</th>
+            ${sensitivityData.revenueVsFixedCost.headers.map(h => `<th>${h}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${sensitivityData.revenueVsFixedCost.map(row => `
+            <tr>
+              <td>${row.label}</td>
+              ${row.values.map(v => `
+                <td class="${v.isBase ? 'highlight' : ''} ${v.npv >= 0 ? 'positive' : 'negative'}">${formatCurrency(v.npv)}</td>
+              `).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <div style="margin-top:16px;padding:12px;background:#fff8e6;border-radius:8px;font-size:.85rem;color:#92400e">
+        <strong>Highlighted cell</strong> = Base case (0% change in both variables)
+      </div>
+    </div>
+  `;
+
+  document.getElementById('resultsContent').innerHTML = html;
+}
+
+function switchTab(event, tabId) {
+  // Update tab buttons
+  document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+  event.target.classList.add('active');
+
+  // Update tab content
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+}
+
+// Initialize with default values on load
+document.addEventListener('DOMContentLoaded', () => {
+  // Optional: auto-run on load
+  // runAnalysis();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Investment Return Analysis | UCSB Econ 134A</title>
+  <style>
+    :root {
+      /* UCSB Colors: Navy Blue #003660, Gold #FEBC11 */
+      --bg:#003660;--card:#fff;--muted:#6b7280;--accent:#003660;
+      --accent-soft:#e6f0f7;--positive:#16a34a;--negative:#dc2626;
+      --border:#e5e7eb;--warning:#FEBC11;--gold:#FEBC11;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#003660,#001a33 70%);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+    .container{max-width:1100px;margin:0 auto;padding:48px 24px 64px}
+    header{color:#fff;margin-bottom:36px}
+    header h1{margin:0 0 8px;font-weight:600;color:var(--gold)}
+    header p{margin:0;color:#a8c8e0}
+    .layout{display:grid;grid-template-columns:2.3fr 1.2fr;gap:24px}
+    @media(max-width:768px){.layout{grid-template-columns:1fr}}
+    .card{background:var(--card);border-radius:16px;padding:24px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+    .card h2{margin:0 0 4px;font-size:1.25rem}
+    .subtitle{color:var(--muted);font-size:.85rem;margin-bottom:16px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--border)}
+    th{text-align:left;color:var(--muted);font-weight:500;font-size:.85rem}
+    td.amount{text-align:right}
+    input.cf{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);text-align:right;font-size:1rem;transition:all .2s}
+    input.cf:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,54,96,.15)}
+    input.cf.positive{background:#ecfdf5;color:var(--positive);border-color:#86efac}
+    input.cf.negative{background:#fef2f2;color:var(--negative);border-color:#fca5a5}
+    button.icon{background:none;border:none;cursor:pointer;color:#9ca3af;font-size:1.1rem;padding:4px 8px;border-radius:6px;transition:all .15s}
+    button.icon:hover{background:#fee2e2;color:var(--negative)}
+    .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+    .toolbar .subtitle{margin:0}
+    .add-btn{padding:8px 14px;border:1px dashed var(--gold);border-radius:8px;background:transparent;cursor:pointer;color:#003660;font-weight:500;transition:all .15s}
+    .add-btn:hover{background:#fff8e6;border-style:solid;border-color:var(--gold)}
+    .controls label{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:all .15s}
+    .controls label:hover{border-color:var(--accent);background:var(--accent-soft)}
+    .controls label.selected{border-color:var(--accent);background:var(--accent-soft)}
+    .controls input[type=radio]{accent-color:var(--accent)}
+    .control-text{flex:1}
+    .control-text strong{display:block;font-size:.95rem}
+    .control-text small{color:var(--muted);font-size:.8rem}
+    .params{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+    .params-title{font-size:.85rem;font-weight:600;color:var(--muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px}
+    .params .field{margin-bottom:12px}
+    .field label{font-size:.85rem;color:#374151;font-weight:500;display:flex;align-items:center;gap:6px;margin-bottom:4px}
+    .field small{display:block;font-size:.75rem;color:var(--muted);margin-top:2px}
+    input[type=number]{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);font-size:1rem;transition:all .2s}
+    input[type=number]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,54,96,.15)}
+    .run{margin-top:20px;width:100%;padding:14px;border:none;border-radius:10px;background:var(--gold);color:#003660;cursor:pointer;font-size:1rem;font-weight:600;transition:all .15s}
+    .run:hover{background:#e5a80f;transform:translateY(-1px)}
+    .run:active{transform:translateY(0)}
+    .results{margin-top:16px;padding:16px;border-radius:12px;background:#f8fafc;border-left:6px solid var(--accent)}
+    .results.mirr{border-left-color:var(--positive);background:#f0fdf4}
+    .results.warning{border-left-color:var(--warning);background:#fffbeb}
+    .results.error{border-left-color:var(--negative);background:#fef2f2}
+    .result-main{font-size:1.5rem;font-weight:700;color:#1e293b;margin-bottom:4px}
+    .result-sub{font-size:.9rem;color:var(--muted)}
+    .result-detail{margin-top:12px;padding-top:12px;border-top:1px solid rgba(0,0,0,.1);font-size:.85rem;color:#475569;line-height:1.6}
+    .multi-irr-list{margin:12px 0;padding:0;list-style:none}
+    .multi-irr-list li{padding:8px 12px;background:rgba(0,54,96,.08);border-radius:6px;margin-bottom:6px;font-weight:500}
+    .mirr-steps{margin-top:16px}
+    .mirr-step{background:#fff;border-radius:10px;padding:14px;margin-bottom:10px;border:1px solid #d1fae5}
+    .mirr-step-num{display:inline-block;width:24px;height:24px;background:var(--positive);color:#fff;border-radius:50%;text-align:center;line-height:24px;font-size:.8rem;font-weight:600;margin-right:8px}
+    .mirr-step-title{font-weight:600;color:#166534}
+    .mirr-step-content{margin-top:8px;font-size:.85rem;color:#475569;line-height:1.5}
+    .mirr-formula{background:#ecfdf5;padding:8px 12px;border-radius:6px;font-family:ui-monospace,monospace;font-size:.85rem;margin:8px 0;overflow-x:auto}
+    .sign-warning{display:flex;align-items:flex-start;gap:10px;padding:12px;background:#fffbeb;border-radius:8px;margin-bottom:12px;font-size:.85rem;color:#92400e}
+    .sign-warning svg{flex-shrink:0;margin-top:2px}
+    .npv-preview{margin-top:12px;padding:10px 12px;background:#f1f5f9;border-radius:8px;font-size:.85rem;color:#475569}
+    #cfBody tr{transition:background .15s}
+    #cfBody tr:hover{background:#f8fafc}
+    .period-cell{font-weight:500;color:#374151}
+    .empty-state{text-align:center;padding:32px;color:var(--muted)}
+  </style>
+</head>
+<body>
+<div class="container">
+<nav style="margin-bottom:16px;display:flex;gap:24px;flex-wrap:wrap">
+  <a href="sensitivity.html" style="color:#a8c8e0;text-decoration:none;font-size:.9rem;display:inline-flex;align-items:center;gap:6px;transition:color .15s">
+    Sensitivity Analysis &rarr;
+  </a>
+  <a href="breakeven.html" style="color:#a8c8e0;text-decoration:none;font-size:.9rem;display:inline-flex;align-items:center;gap:6px;transition:color .15s">
+    Break-Even Analysis &rarr;
+  </a>
+  <a href="montecarlo.html" style="color:#a8c8e0;text-decoration:none;font-size:.9rem;display:inline-flex;align-items:center;gap:6px;transition:color .15s">
+    Monte Carlo Simulation &rarr;
+  </a>
+</nav>
+
+<header>
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px">
+    <h1 style="margin:0">Investment Return Analysis</h1>
+    <span style="background:var(--gold);color:#003660;padding:4px 12px;border-radius:6px;font-size:.8rem;font-weight:600">ECON 134A</span>
+  </div>
+  <p>Model project cash flows and evaluate returns using IRR, MIRR, or find all possible IRRs.</p>
+</header>
+
+<div class="layout">
+  <div class="card">
+    <h2>Cash Flow Timeline</h2>
+    <div class="subtitle">Enter net cash flows by period. Year 0 is typically the initial investment (negative).</div>
+    <div class="toolbar">
+      <span class="subtitle">Green = inflow &middot; Red = outflow</span>
+      <button type="button" class="add-btn" onclick="addRow()">+ Add Period</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Period</th><th class="amount">Net Cash Flow ($)</th><th style="width:40px"></th></tr>
+      </thead>
+      <tbody id="cfBody"></tbody>
+    </table>
+    <div id="signWarning" class="sign-warning" style="display:none;margin-top:16px">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      <div><strong>Multiple sign changes detected</strong><br>This cash flow pattern may have multiple IRRs. Consider using "Identify All IRRs" or MIRR for a unique solution.</div>
+    </div>
+    <div id="mirrDetails" style="display:none"></div>
+  </div>
+
+  <div class="card">
+    <h2>Return Metric</h2>
+    <div class="subtitle">Choose how to measure investment returns.</div>
+    <div class="controls" id="modeControls">
+      <label class="selected">
+        <input type="radio" name="mode" value="standard" checked>
+        <span class="control-text">
+          <strong>Internal Rate of Return (IRR)</strong>
+          <small>The discount rate that makes NPV = 0</small>
+        </span>
+      </label>
+      <label>
+        <input type="radio" name="mode" value="mirr">
+        <span class="control-text">
+          <strong>Modified IRR (MIRR)</strong>
+          <small>Uses explicit finance & reinvestment rates</small>
+        </span>
+      </label>
+      <label>
+        <input type="radio" name="mode" value="all">
+        <span class="control-text">
+          <strong>Identify All IRRs</strong>
+          <small>Find all rates where NPV = 0</small>
+        </span>
+      </label>
+    </div>
+    <div class="params">
+      <div class="params-title">Parameters</div>
+      <div class="field" id="guessField">
+        <label>Initial Guess (%)</label>
+        <input id="guess" type="number" value="10" step="1">
+        <small>Starting point for IRR solver. Try different values if calculation fails.</small>
+      </div>
+      <div class="field" id="financeField">
+        <label>Finance Rate (%)</label>
+        <input id="financeRate" type="number" value="8" step="0.5">
+        <small>Cost of capital for negative cash flows (e.g., borrowing rate).</small>
+      </div>
+      <div class="field" id="reinvestField">
+        <label>Reinvestment Rate (%)</label>
+        <input id="reinvestRate" type="number" value="8" step="0.5">
+        <small>Expected return on positive cash flows (e.g., savings rate).</small>
+      </div>
+    </div>
+    <button class="run" onclick="calculate()">Run Analysis</button>
+    <div id="output" class="results">
+      <div class="result-sub">Enter cash flows and click "Run Analysis" to calculate returns.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// Update period labels after any change
+function updatePeriodLabels() {
+  const rows = document.querySelectorAll('#cfBody tr');
+  rows.forEach((row, i) => {
+    row.querySelector('.period-cell').textContent = `Year ${i}`;
+  });
+}
+
+function addRow(value = '') {
+  const body = document.getElementById('cfBody');
+  const tr = document.createElement('tr');
+  const periodNum = body.children.length;
+  tr.innerHTML = `
+    <td class="period-cell">Year ${periodNum}</td>
+    <td class="amount"><input class="cf" type="number" value="${value}" oninput="onCashFlowChange(this)" placeholder="0"></td>
+    <td><button class="icon" onclick="removeRow(this)" title="Remove period">✕</button></td>
+  `;
+  body.appendChild(tr);
+  // Style the input if it has a value
+  const input = tr.querySelector('.cf');
+  if (value !== '') {
+    styleCF(input);
+  }
+  checkSignChanges();
+}
+
+function removeRow(btn) {
+  btn.closest('tr').remove();
+  updatePeriodLabels();
+  checkSignChanges();
+}
+
+function onCashFlowChange(input) {
+  styleCF(input);
+  checkSignChanges();
+}
+
+function styleCF(input) {
+  const val = parseFloat(input.value) || 0;
+  input.classList.toggle('positive', val > 0);
+  input.classList.toggle('negative', val < 0);
+}
+
+function cashflows() {
+  return [...document.querySelectorAll('.cf')].map(i => Number(i.value) || 0);
+}
+
+function countSignChanges(c) {
+  let changes = 0;
+  let lastSign = null;
+  for (const val of c) {
+    if (val === 0) continue;
+    const sign = val > 0 ? 1 : -1;
+    if (lastSign !== null && sign !== lastSign) {
+      changes++;
+    }
+    lastSign = sign;
+  }
+  return changes;
+}
+
+function checkSignChanges() {
+  const c = cashflows();
+  const changes = countSignChanges(c);
+  const warning = document.getElementById('signWarning');
+  warning.style.display = changes > 1 ? 'flex' : 'none';
+}
+
+function npv(r, c) {
+  return c.reduce((acc, val, t) => acc + val / Math.pow(1 + r, t), 0);
+}
+
+function irr(c, guess) {
+  let r = guess;
+  for (let i = 0; i < 500; i++) {
+    let f = 0, d = 0;
+    for (let t = 0; t < c.length; t++) {
+      const discount = Math.pow(1 + r, t);
+      f += c[t] / discount;
+      if (t > 0) {
+        d += -t * c[t] / Math.pow(1 + r, t + 1);
+      }
+    }
+    if (Math.abs(d) < 1e-12) return null;
+    const newR = r - f / d;
+    if (Math.abs(newR - r) < 1e-9) return newR;
+    r = newR;
+  }
+  return null;
+}
+
+function findAllIRRs(c) {
+  const found = [];
+  // Search from -95% to 1000% with multiple starting points
+  const guesses = [];
+  for (let g = -0.95; g <= 10; g += 0.05) {
+    guesses.push(g);
+  }
+
+  for (const guess of guesses) {
+    const result = irr(c, guess);
+    if (result !== null && result > -1 && result < 100) {
+      // Check if this is a new IRR (not already found)
+      const isDuplicate = found.some(existing => Math.abs(existing - result) < 0.0001);
+      if (!isDuplicate) {
+        // Verify it's actually an IRR (NPV ≈ 0)
+        const npvCheck = npv(result, c);
+        if (Math.abs(npvCheck) < 0.01) {
+          found.push(result);
+        }
+      }
+    }
+  }
+
+  return found.sort((a, b) => a - b);
+}
+
+function mirrCalc(c, fr, rr) {
+  let pvOutflows = 0, fvInflows = 0;
+  const n = c.length - 1;
+
+  c.forEach((val, t) => {
+    if (val < 0) {
+      pvOutflows += val / Math.pow(1 + fr, t);
+    }
+    if (val > 0) {
+      fvInflows += val * Math.pow(1 + rr, n - t);
+    }
+  });
+
+  if (pvOutflows === 0) return { rate: null, pvOutflows: 0, fvInflows };
+  if (fvInflows === 0) return { rate: null, pvOutflows, fvInflows: 0 };
+
+  const rate = Math.pow(-fvInflows / pvOutflows, 1 / n) - 1;
+  return { rate, pvOutflows, fvInflows, n };
+}
+
+function formatPercent(val) {
+  return (val * 100).toFixed(2) + '%';
+}
+
+function formatCurrency(val) {
+  return '$' + Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// Update UI based on selected mode
+function updateModeUI() {
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  const guessField = document.getElementById('guessField');
+  const financeField = document.getElementById('financeField');
+  const reinvestField = document.getElementById('reinvestField');
+
+  // Show/hide relevant parameters
+  guessField.style.display = (mode === 'standard') ? 'block' : 'none';
+  financeField.style.display = (mode === 'mirr') ? 'block' : 'none';
+  reinvestField.style.display = (mode === 'mirr') ? 'block' : 'none';
+
+  // Update label styling
+  document.querySelectorAll('.controls label').forEach(label => {
+    const radio = label.querySelector('input[type=radio]');
+    label.classList.toggle('selected', radio.checked);
+  });
+}
+
+function calculate() {
+  const c = cashflows();
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  const out = document.getElementById('output');
+  const mirrBox = document.getElementById('mirrDetails');
+
+  mirrBox.style.display = 'none';
+
+  // Validation
+  if (c.length < 2) {
+    out.className = 'results error';
+    out.innerHTML = `
+      <div class="result-main">Need More Data</div>
+      <div class="result-sub">Please enter at least 2 periods of cash flows.</div>
+    `;
+    return;
+  }
+
+  const allZero = c.every(v => v === 0);
+  if (allZero) {
+    out.className = 'results error';
+    out.innerHTML = `
+      <div class="result-main">No Cash Flows</div>
+      <div class="result-sub">All cash flows are zero. Enter at least one non-zero value.</div>
+    `;
+    return;
+  }
+
+  const hasNegative = c.some(v => v < 0);
+  const hasPositive = c.some(v => v > 0);
+
+  if (!hasNegative || !hasPositive) {
+    out.className = 'results warning';
+    out.innerHTML = `
+      <div class="result-main">Invalid Pattern</div>
+      <div class="result-sub">IRR requires both positive and negative cash flows.<br>Currently: ${hasNegative ? 'only outflows' : 'only inflows'}.</div>
+    `;
+    return;
+  }
+
+  // Standard IRR
+  if (mode === 'standard') {
+    const guess = parseFloat(document.getElementById('guess').value) / 100 || 0.1;
+    const result = irr(c, guess);
+
+    if (result !== null) {
+      const signChanges = countSignChanges(c);
+      out.className = 'results';
+      let html = `
+        <div class="result-main">${formatPercent(result)}</div>
+        <div class="result-sub">Internal Rate of Return</div>
+        <div class="result-detail">
+          At this discount rate, the Net Present Value (NPV) of all cash flows equals zero.
+        </div>
+      `;
+
+      if (signChanges > 1) {
+        html += `
+          <div class="result-detail" style="color:#92400e">
+            <strong>Note:</strong> This cash flow has ${signChanges} sign changes, meaning multiple IRRs may exist.
+            Consider using "Identify All IRRs" for a complete analysis.
+          </div>
+        `;
+      }
+
+      out.innerHTML = html;
+    } else {
+      out.className = 'results error';
+      out.innerHTML = `
+        <div class="result-main">Calculation Failed</div>
+        <div class="result-sub">IRR could not be computed.</div>
+        <div class="result-detail">
+          <strong>Try these fixes:</strong><br>
+          • Adjust the initial guess (current: ${document.getElementById('guess').value}%)<br>
+          • Check if cash flows are reasonable<br>
+          • Use "Identify All IRRs" to search more broadly
+        </div>
+      `;
+    }
+  }
+
+  // Identify All IRRs
+  if (mode === 'all') {
+    const irrs = findAllIRRs(c);
+    const signChanges = countSignChanges(c);
+
+    if (irrs.length === 0) {
+      out.className = 'results warning';
+      out.innerHTML = `
+        <div class="result-main">No IRR Found</div>
+        <div class="result-sub">Could not find any rate where NPV = 0 in the range -95% to 1000%.</div>
+        <div class="result-detail">This can happen with unconventional cash flow patterns.</div>
+      `;
+    } else if (irrs.length === 1) {
+      out.className = 'results';
+      out.innerHTML = `
+        <div class="result-main">${formatPercent(irrs[0])}</div>
+        <div class="result-sub">Unique IRR Found</div>
+        <div class="result-detail">
+          This cash flow has ${signChanges} sign change${signChanges !== 1 ? 's' : ''}, and exactly one IRR exists.
+        </div>
+      `;
+    } else {
+      out.className = 'results warning';
+      let listHtml = irrs.map((r, i) => `<li>IRR ${i + 1}: ${formatPercent(r)}</li>`).join('');
+      out.innerHTML = `
+        <div class="result-main">${irrs.length} IRRs Found</div>
+        <div class="result-sub">Multiple rates make NPV = 0</div>
+        <ul class="multi-irr-list">${listHtml}</ul>
+        <div class="result-detail">
+          <strong>Why multiple IRRs?</strong><br>
+          This cash flow has ${signChanges} sign changes. By Descartes' rule, up to ${signChanges} positive real IRRs can exist.<br><br>
+          <strong>Recommendation:</strong> Use MIRR for a unique, economically meaningful rate.
+        </div>
+      `;
+    }
+  }
+
+  // Modified IRR
+  if (mode === 'mirr') {
+    const fr = parseFloat(document.getElementById('financeRate').value) / 100 || 0.08;
+    const rr = parseFloat(document.getElementById('reinvestRate').value) / 100 || 0.08;
+    const result = mirrCalc(c, fr, rr);
+
+    if (result.rate !== null && isFinite(result.rate)) {
+      out.className = 'results mirr';
+      out.innerHTML = `
+        <div class="result-main">${formatPercent(result.rate)}</div>
+        <div class="result-sub">Modified Internal Rate of Return</div>
+        <div class="result-detail">
+          This is the equivalent annual return, assuming outflows are financed at ${formatPercent(fr)}
+          and inflows are reinvested at ${formatPercent(rr)}.
+        </div>
+      `;
+
+      // Show detailed MIRR breakdown
+      mirrBox.innerHTML = `
+        <div class="mirr-steps">
+          <h3 style="margin:0 0 16px;color:#166534">MIRR Calculation Steps</h3>
+
+          <div class="mirr-step">
+            <span class="mirr-step-num">1</span>
+            <span class="mirr-step-title">Separate Cash Flows</span>
+            <div class="mirr-step-content">
+              Negative cash flows (outflows) are financed at the finance rate.<br>
+              Positive cash flows (inflows) are reinvested at the reinvestment rate.
+            </div>
+          </div>
+
+          <div class="mirr-step">
+            <span class="mirr-step-num">2</span>
+            <span class="mirr-step-title">Calculate Present Value of Outflows</span>
+            <div class="mirr-step-content">
+              Discount all negative cash flows to Year 0 at the finance rate (${formatPercent(fr)}).
+              <div class="mirr-formula">PV of Outflows = ${formatCurrency(result.pvOutflows)}</div>
+            </div>
+          </div>
+
+          <div class="mirr-step">
+            <span class="mirr-step-num">3</span>
+            <span class="mirr-step-title">Calculate Future Value of Inflows</span>
+            <div class="mirr-step-content">
+              Compound all positive cash flows to Year ${result.n} at the reinvestment rate (${formatPercent(rr)}).
+              <div class="mirr-formula">FV of Inflows = ${formatCurrency(result.fvInflows)}</div>
+            </div>
+          </div>
+
+          <div class="mirr-step">
+            <span class="mirr-step-num">4</span>
+            <span class="mirr-step-title">Solve for MIRR</span>
+            <div class="mirr-step-content">
+              Find the rate that links PV to FV over ${result.n} periods.
+              <div class="mirr-formula">MIRR = (FV / |PV|)^(1/${result.n}) - 1 = ${formatPercent(result.rate)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;padding:12px;background:#d1fae5;border-radius:8px;font-size:.85rem;color:#166534">
+          <strong>Why use MIRR?</strong><br>
+          Unlike IRR, MIRR doesn't assume reinvestment at the IRR itself. It uses your specified rates,
+          giving a more realistic return estimate and always producing a unique answer.
+        </div>
+      `;
+      mirrBox.style.display = 'block';
+    } else {
+      out.className = 'results error';
+      let reason = 'Unknown error';
+      if (result.pvOutflows === 0) reason = 'No negative cash flows (outflows) found';
+      if (result.fvInflows === 0) reason = 'No positive cash flows (inflows) found';
+
+      out.innerHTML = `
+        <div class="result-main">MIRR Not Defined</div>
+        <div class="result-sub">${reason}</div>
+        <div class="result-detail">
+          MIRR requires both positive and negative cash flows to calculate a meaningful return.
+        </div>
+      `;
+    }
+  }
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+  // Add default cash flows
+  [-1000, 500, 500, 500].forEach(v => addRow(v));
+
+  // Set up mode change listeners
+  document.querySelectorAll('input[name=mode]').forEach(radio => {
+    radio.addEventListener('change', updateModeUI);
+  });
+
+  // Initialize UI state
+  updateModeUI();
+  checkSignChanges();
+});
+</script>
+</body>
+</html>
